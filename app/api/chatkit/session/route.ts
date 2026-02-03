@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
-export async function POST(req: Request) {
+export async function POST() {
   const apiKey = process.env.OPENAI_API_KEY;
-  const workflowId = process.env.CHATKIT_WORKFLOW_ID; // match your env var name exactly
+  const workflowId = process.env.CHATKIT_WORKFLOW_ID;
 
   if (!apiKey || !workflowId) {
     return NextResponse.json(
@@ -11,14 +11,8 @@ export async function POST(req: Request) {
     );
   }
 
-  // Optional: let caller pass a user id, otherwise make one
-  let user = "anonymous";
-  try {
-    const body = await req.json().catch(() => ({}));
-    if (body?.user) user = String(body.user);
-  } catch {}
-
-  const res = await fetch("https://api.openai.com/v1/chatkit/sessions", {
+  // Call OpenAI to create a ChatKit session
+  const r = await fetch("https://api.openai.com/v1/chatkit/sessions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -27,20 +21,20 @@ export async function POST(req: Request) {
     },
     body: JSON.stringify({
       workflow: { id: workflowId },
-      user,
+      // simple user id for demo – you can replace later with real user identity
+      user: "demo-user",
     }),
   });
 
-  const data = await res.json();
+  const data = await r.json();
 
-  if (!res.ok) {
+  if (!r.ok) {
     return NextResponse.json(
       { error: "Failed to create session", details: data },
-      { status: res.status }
+      { status: r.status }
     );
   }
 
-  // Must return client_secret to the browser
+  // Must return { client_secret: "..." }
   return NextResponse.json({ client_secret: data.client_secret });
 }
-
